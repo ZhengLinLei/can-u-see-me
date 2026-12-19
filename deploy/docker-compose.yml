@@ -1,0 +1,55 @@
+# Run from the repo root, with the repo's .env:
+#   docker compose --env-file .env -f deploy/docker-compose.yml --profile normal up -d --build
+#   docker compose --env-file .env -f deploy/docker-compose.yml --profile mini up -d --build
+# ./RUN.sh does the same with plain docker. Every CANUSEEME* variable in .env reaches the app.
+
+x-robot: &robot
+  network_mode: host            # ROS 2 discovery / HTTP to the locomotion controller
+  devices:
+    - ${CAMERA_DEVICE:-/dev/video0}:${CAMERA_DEVICE:-/dev/video0}
+    - ${SOUND_DEVICE:-/dev/snd}:${SOUND_DEVICE:-/dev/snd}
+  group_add: [audio, video]
+  env_file:
+    - path: ../.env
+      required: false
+  volumes:
+    - ../config:/app/config:ro
+    - ../models:/app/models:ro
+    - ../context:/app/context:ro  # context.txt, reloaded when it changes
+    - ../data:/app/data
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  canuseeme:
+    <<: *robot
+    profiles: [normal]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        VARIANT: canuseeme
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.11}
+    image: ${IMAGE_NAME:-canuseeme}:${IMAGE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-canuseeme}
+    environment:
+      VARIANT: canuseeme          # fixed per service, whatever .env says
+      CANUSEEME_CONFIG: ${CANUSEEME_CONFIG:-/app/config/canuseeme.yaml}
+    mem_limit: ${MEM_LIMIT:-3g}
+
+  canuseeme-mini:
+    <<: *robot
+    profiles: [mini]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        VARIANT: canuseeme_mini
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.11}
+    image: ${IMAGE_NAME:-canuseeme-mini}:${IMAGE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-canuseeme-mini}
+    environment:
+      VARIANT: canuseeme_mini
+      CANUSEEME_CONFIG: ${CANUSEEME_CONFIG:-/app/config/canuseeme_mini.yaml}
+    mem_limit: ${MEM_LIMIT:-1536m}

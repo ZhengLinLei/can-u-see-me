@@ -1,0 +1,44 @@
+# canuseeme_mini: robots that DON'T talk. Voice in -> action only; feedback with gestures.
+# RAM budget (4 GB board): ~1.4 GB total, see README.
+extends: base.yaml
+
+stt:
+  backend: vosk                # light and good for short orders
+  model_path: models/stt/vosk-model-small-es-0.42
+  options: {}
+  #   grammar: [...]           # optional: restrict the vocabulary to your orders
+
+identity:
+  # The 0.6B model has a small window (llm.context_size: 1024): keep the context short,
+  # e.g. only room names and where things are. context_path: null = no context.
+  context_max_chars: 400
+
+tts:
+  backend: none                # not used by the mini brain
+
+llm:
+  enabled: true                # false = keyword parser only (~500 MB less RAM)
+  backend: llamacpp
+  model_path: models/llm/Qwen3-0.6B-Q4_K_M.gguf
+  context_size: 1024
+  threads: 4
+  chat_format: chatml
+  temperature: 0.1
+  max_tokens: 60
+  prompt_suffix: " /no_think"
+
+vision:
+  faces:
+    enabled: true              # recognizes people for "ven, Ana" / "mira a Ana"
+
+behavior:
+  feedback_gestures:
+    not_understood: tilt_head
+    target_not_found: shake_head
+    target_not_mentioned: tilt_head
+    obstacle: shake_head
+    sensor_unavailable: shake_head
+    target_lost: shake_head
+    no_distance: shake_head
+    timeout: shake_head
+    succeeded: null

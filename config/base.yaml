@@ -1,0 +1,139 @@
+# Settings shared by canuseeme (talking) and canuseeme_mini (silent).
+# Variant files start with `extends: base.yaml` and override what they need.
+# Paths are relative to the repo root. Every key is optional (see src/canuseeme_core/config.py).
+# Any key can also be set in .env as CANUSEEME__<SECTION>__<KEY>, e.g.
+# CANUSEEME__LLM__CONTEXT_SIZE=4096 (see .env.example).
+
+identity:
+  name: Duck
+  language: Spanish            # language the robot speaks (canuseeme)
+  # Who the robot is, its home, its people... in your own words. Added to the LLM prompt
+  # and reloaded when you edit it. Copy context/context.example.txt to start.
+  context_path: context/context.txt
+  context_max_chars: 1000      # ~300 tokens. The prompt is ~900 tokens without it; raise
+                               # llm.context_size too (~110 MB RAM per 1024 tokens) if you raise this
+
+audio:
+  sample_rate: 16000
+  frame_size: 512
+  input_device: null           # null = default; or index/name (python -m sounddevice)
+  output_device: null
+
+vad:
+  model_path: models/vad/silero_vad.onnx
+  threshold: 0.5
+  min_silence_ms: 600
+  min_speech_ms: 250
+  idle_timeout_s: 60
+
+listener:
+  wake_words: [duck, pato]
+  require_wake_word: false     # true: ignore speech without the name (outside a conversation)
+  conversation_window_s: 20
+  stop_words: [para, parate, alto, stop, quieto, detente]
+  stop_max_words: 3
+
+vision:
+  enabled: true
+  fps: 4
+  object_ttl_s: 2.0
+  camera:
+    index: 0
+    width: 640
+    height: 480
+    hfov_deg: 62               # check your camera's datasheet: used for bearings and distances
+    vfov_deg: 49
+  faces:
+    enabled: true
+    detector_path: models/vision/face_detection_yunet_2023mar.onnx
+    recognizer_path: models/vision/face_recognition_sface_2021dec.onnx
+    match_threshold: 0.363     # SFace cosine; calibrate with your faces
+  objects:
+    enabled: true
+    model_path: models/vision/yolo11n.onnx
+    score: 0.45
+    interval_s: 0.5
+    # Typical real heights, for camera-only distance estimates (no lidar).
+    known_heights_m:
+      person: 1.70
+      apple: 0.08
+      orange: 0.08
+      banana: 0.04
+      cup: 0.10
+      bottle: 0.25
+      sports ball: 0.20
+      book: 0.22
+      cell phone: 0.14
+      laptop: 0.25
+      chair: 0.90
+      teddy bear: 0.30
+      backpack: 0.45
+      bowl: 0.07
+      dog: 0.50
+      cat: 0.25
+    # How people say each label (used by safety and the mini keyword parser).
+    aliases:
+      person: [persona]
+      bowl: [cuenco, bol, plato]
+      apple: [manzana]
+      orange: [naranja]
+      banana: [platano]
+      cup: [taza, vaso]
+      bottle: [botella]
+      sports ball: [pelota, balon]
+      book: [libro]
+      cell phone: [movil, telefono]
+      laptop: [portatil, ordenador]
+      chair: [silla]
+      couch: [sofa]
+      teddy bear: [peluche, osito]
+      backpack: [mochila]
+      dog: [perro]
+      cat: [gato]
+      tv: [tele, television]
+      remote: [mando]
+
+memory:
+  db_path: data/memory.db
+  schema_path: db/init.sql
+
+sensors:
+  lidar_required: false        # true: never move without fresh lidar data
+  lidar_stale_s: 0.5
+  fuse_lidar_distance: true    # use lidar range instead of camera estimates
+
+safety:
+  # Order matters; "catalog" always runs first. Add your own as "pkg.module:Class".
+  policies: [catalog, command_intent, target_grounding, target_mention, obstacle, rate_limit]
+  clamp_params: true
+  stop_distance_m: 0.30        # obstacle closer than this in the direction of travel -> stop
+  footprint_radius_m: 0.15     # obstacle closer than this -> no turning in place
+  sector_half_width_deg: 30
+  rate_window_s: 10
+  max_actions_per_window: 6
+  max_identical_actions: 3
+
+control:
+  hz: 20
+  linear_speed: 0.15           # m/s, keep within your robot's limits
+  strafe_speed: 0.10
+  angular_speed_deg: 45
+  arrive_distance_m: 0.40      # go_to stops this far from the target
+  goto_timeout_s: 30
+
+robot:
+  adapter: mock                # mock | http | ros2 | "pkg.module:YourAdapter"
+  options: {}
+  # adapter: ros2
+  # options:
+  #   cmd_vel_topic: /cmd_vel
+  #   gesture_topic: /canuseeme/gesture
+  #   scan_topic: /scan
+  #   range_topics: {front: {topic: /range/front, angle_deg: 0}}
+  # adapter: http
+  # options:
+  #   base_url: http://127.0.0.1:9000
+  #   sensors_path: /sensors
+
+actions:
+  catalog_path: config/actions.yaml

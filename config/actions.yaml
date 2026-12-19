@@ -1,0 +1,115 @@
+# Action catalog: everything the robot can do. Edit this file per robot.
+#
+# Each action:
+#   executor:     stop | move | turn | go_to | look_at | gesture | "pkg.module:YourTask"
+#   description:  shown to the LLM
+#   keywords:     words that make an utterance an order (also used by the mini keyword parser)
+#   target:       none | required | optional   (an id of a person/object in view)
+#   target_kinds: [object, person]
+#   params:       name -> {type: number|integer|enum|string, min, max, default, values, keywords, units}
+#                 number params are clamped to [min, max] by the safety layer
+#   command:      name sent to the robot adapter (gestures); defaults to the action name
+#   duration_s:   how long a gesture takes
+#
+# Reference robots: Microduck / Open Duck Mini, XGO-Mini / XGO-Lite.
+# Map each gesture `command` to whatever your locomotion controller understands.
+
+actions:
+  stop:
+    executor: stop
+    description: Stop moving immediately.
+    keywords: [para, parate, alto, stop, quieto, detente]
+
+  move:
+    executor: move
+    description: Walk a short distance in a direction.
+    keywords: [avanza, adelante, camina, anda, retrocede, atras, muevete, desplazate]
+    params:
+      direction:
+        type: enum
+        values: [forward, backward, left, right]
+        default: forward
+        keywords:
+          forward: [avanza, adelante, recto]
+          backward: [retrocede, atras, hacia atras, marcha atras]
+          left: [a la izquierda, hacia la izquierda]
+          right: [a la derecha, hacia la derecha]
+      distance_m:
+        type: number
+        min: 0.05
+        max: 1.0
+        default: 0.3
+        units: {cm: 0.01, centimetros: 0.01, metro: 1.0, metros: 1.0, paso: 0.1, pasos: 0.1}
+
+  turn:
+    executor: turn
+    description: Turn in place.
+    keywords: [gira, girate, vuelta, date la vuelta, rota, voltea]
+    params:
+      direction:
+        type: enum
+        values: [left, right, around]
+        default: left
+        keywords:
+          around: [date la vuelta, media vuelta, vuelta]
+          left: [izquierda]
+          right: [derecha]
+      angle_deg:
+        type: number
+        min: 10
+        max: 180
+        default: 90
+        units: {grados: 1.0, grado: 1.0}
+
+  go_to:
+    executor: go_to
+    description: Walk to a person or object in view and stop in front of it.
+    keywords: [ve, vete, ven, ir, acercate, hacia, busca, llevame]
+    target: required
+
+  look_at:
+    executor: look_at
+    description: Turn to face a person or object in view.
+    keywords: [mira, mirame, mirar, fijate, observa]
+    target: required
+
+  sit:
+    executor: gesture
+    description: Sit down.
+    keywords: [sientate, sentado]
+    duration_s: 2.0
+
+  stand:
+    executor: gesture
+    description: Stand up.
+    keywords: [levantate, de pie, arriba]
+    duration_s: 2.0
+
+  wave:
+    executor: gesture
+    description: Wave hello.
+    keywords: [saluda, saludar]
+    duration_s: 2.0
+
+  dance:
+    executor: gesture
+    description: Do a little dance.
+    keywords: [baila, bailar]
+    duration_s: 5.0
+
+  nod:
+    executor: gesture
+    description: Nod (yes).
+    keywords: [asiente]
+    duration_s: 1.0
+
+  shake_head:
+    executor: gesture
+    description: Shake the head (no).
+    keywords: [niega]
+    duration_s: 1.0
+
+  tilt_head:
+    executor: gesture
+    description: Tilt the head (confused).
+    duration_s: 1.0

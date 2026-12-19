@@ -1,0 +1,23 @@
+# Same as Dockerfile but on ROS 2 Jazzy, for robot.adapter: ros2.
+#   ./BUILD.sh --ros    (or: docker build -f docker/Dockerfile.ros2 --build-arg VARIANT=canuseeme -t canuseeme .)
+FROM ros:jazzy-ros-base
+ARG VARIANT=canuseeme
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3-pip build-essential cmake git \
+      libportaudio2 libgomp1 espeak-ng \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY src ./src
+ENV CMAKE_ARGS="-DGGML_NATIVE=OFF"
+RUN EXTRAS=$([ "$VARIANT" = "canuseeme_mini" ] && echo mini || echo normal) \
+ && pip install --no-cache-dir --break-system-packages ".[${EXTRAS}]"
+COPY config ./config
+COPY db ./db
+COPY context/context.example.txt ./context/
+
+ENV PYTHONUNBUFFERED=1 \
+    VARIANT=${VARIANT} \
+    CANUSEEME_CONFIG=/app/config/${VARIANT}.yaml
+CMD ["bash", "-c", "source /opt/ros/jazzy/setup.bash && exec python3 -m ${VARIANT}"]

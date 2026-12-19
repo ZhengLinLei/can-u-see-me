@@ -1,0 +1,54 @@
+# canuseeme: robots that TALK. Voice in -> spoken reply + optional action.
+# RAM budget (4 GB board): ~2.7 GB total, see README.
+extends: base.yaml
+
+stt:
+  backend: whispercpp          # whispercpp | vosk | "pkg.module:YourSTT"
+  model_path: models/stt/ggml-base.bin
+  language: es
+  threads: 4
+  # Words to expect, so short orders are spelled right ("avanza", not "abanza").
+  # auto = identity.name + every keyword in actions.yaml; null = none; or your own list.
+  prompt: auto
+
+tts:
+  backend: piper               # piper | espeak | none | "pkg.module:YourTTS"
+  voice_path: models/tts/es_ES-davefx-medium.onnx
+
+llm:
+  enabled: true
+  backend: llamacpp
+  # Q4_K_M measured as good as Q8_0 on the robot scenarios, 3-4x faster and ~700 MB lighter.
+  model_path: models/llm/Qwen3-1.7B-Q4_K_M.gguf
+  context_size: 2048
+  threads: 4
+  gpu_layers: 0                # CPU on the board; -1 = all layers on GPU (Metal on a Mac)
+  chat_format: chatml          # Qwen uses ChatML; null = use the template inside the GGUF
+  temperature: 0.3
+  max_tokens: 160
+  repeat_penalty: 1.1
+  prompt_suffix: " /no_think"  # Qwen3 only: skip the thinking phase
+
+behavior:
+  fallback_reply: "Perdona, no te he entendido bien."
+  stop_reply: "Vale, me paro."
+  max_history_turns: 6
+  max_replans: 1
+  announce_success: false
+  repetition_similarity: 0.9
+  summarize_on_idle: true
+  # Few-shot examples that shape how the robot talks (biggest quality lever for small
+  # models). Defaults are in src/canuseeme/settings.py; override them here, e.g. in
+  # another language. {name} becomes identity.name.
+  # examples:
+  #   - {situation: "WORLD: nothing", person: "hola, ¿cómo te llamas?", say: "¡Hola! Me llamo {name}."}
+  #
+  # Clear orders are answered from templates (instant, never contradict the action).
+  # Override any of these; defaults and placeholders are in src/canuseeme/settings.py.
+  # confirmations:
+  #   go_to: ["¡Voy hacia {target}!", "Vale, voy hacia {target}."]
+  #   turn.around: ["¡Media vuelta!"]
+  # denials:                     # by safety reason; reasons left out are explained by the LLM
+  #   target_not_found: ["No veo {asked} por aquí."]
+  # object_names:                # detector label -> how to say it
+  #   apple: la manzana
