@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Model weights (downloaded by scripts/download_models.sh)
+models/**
+!models/**/
+!models/**/.gitkeep
+
+# Runtime data and personal photos
+data/*
+!data/.gitkeep
+media/enroll/*
+!media/enroll/.gitkeep
+
+.DS_Store
+
+# Local settings and the robot's own context (start from .env.example / context.example.txt)
+.env
+context/context.txt
+
+# Exported images and build leftovers
+build/
+dist/
+*.tar.gz
+*.part

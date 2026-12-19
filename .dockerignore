@@ -1,0 +1,16 @@
+# Mounted at runtime (RUN.sh / deploy/docker-compose.yml), never baked into the image.
+models
+data
+context/context.txt
+media/enroll
+.env
+# Local leftovers
+.venv
+build
+dist
+**/__pycache__
+**/*.py[co]
+**/*.egg-info
+.pytest_cache
+.DS_Store
+*.tar.gz
